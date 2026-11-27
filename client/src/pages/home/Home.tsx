@@ -1,39 +1,41 @@
 import React from 'react';
-import { HomeContainer, RoomsContainer, AddRoomTile, RoomTitle } from './styled';
+import homeIcon from '../../assets/homeIcon.svg';
+import CreateRoomModal from '../../components/createRoomModal/CreateRoomModal';
+import DecryptedText from '../../components/decryptedText/DecryptedText';
+import LoginModal from '../../components/loginModal/LoginModal';
+import LoginPanel from '../../components/loginPanel/LoginPanel';
 import Particles from '../../components/particles/Particles';
 import PixelTransition from '../../components/pixelTransition/PixelTransition';
-import DecryptedText from '../../components/decryptedText/DecryptedText';
 import RoomTile from '../../components/roomTile/RoomTile';
-import LoginModal from '../../components/loginModal/LoginModal';
-import CreateRoomModal from '../../components/createRoomModal/CreateRoomModal';
-import GoogleLoginButton from '../../components/googleLoginButton/GoogleLoginButton';
+import UserBadge from '../../components/userBadge/UserBadge';
+import { AddRoomTile, HomeContainer, HomeHeader, RoomTitle, RoomsContainer, StatusMessage, Tagline } from './styled';
 import useHome from './useHome';
-import homeIcon from '../../assets/homeIcon.svg';
 
 const Home: React.FC = () => {
   const {
     rooms,
-    isModalOpen,
-    isLoginModalOpen,
+    connected,
+    isCreateOpen,
+    isLoginOpen,
     particlesProps,
-    handleCreateRoom,
     handleRoomClick,
-    openModal,
-    closeModal,
-    closeLoginModal,
+    handleCreateRoom,
+    openCreate,
+    closeCreate,
+    openLogin,
+    closeLogin,
     onLoginSuccess,
   } = useHome();
 
   return (
     <HomeContainer>
       <Particles {...particlesProps} />
+      <HomeHeader>
+        <UserBadge onSignIn={openLogin} />
+      </HomeHeader>
       <PixelTransition
         firstContent={
-          <img
-            src={homeIcon}
-            alt="default pixel transition content, a cat!"
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
+          <img src={homeIcon} alt="SalselDJ logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         }
         secondContent={
           <div
@@ -53,31 +55,21 @@ const Home: React.FC = () => {
         animationStepDuration={0.4}
       />
       <RoomTitle>
-        <DecryptedText
-          text="SalselDJ"
-          animateOn="view"
-          revealDirection="center"
-        />
+        <DecryptedText text="SalselDJ" animateOn="view" revealDirection="center" />
       </RoomTitle>
+      <Tagline>Create a room, invite friends and listen to YouTube together – in sync.</Tagline>
+      {!connected && <StatusMessage role="status">Connecting to the server…</StatusMessage>}
       <RoomsContainer>
         {rooms.map((room) => (
-          <RoomTile
-            key={room.name}
-            name={room.name}
-            userCount={room.userCount}
-            onClick={() => handleRoomClick(room.name, room.isPublic)}
-            isPublic={room.isPublic}
-          />
+          <RoomTile key={room.id} room={room} onClick={() => handleRoomClick(room)} />
         ))}
-        <AddRoomTile onClick={openModal}>+ Add Room</AddRoomTile>
+        <AddRoomTile type="button" onClick={openCreate} data-testid="add-room-tile">
+          + Add Room
+        </AddRoomTile>
       </RoomsContainer>
-      <CreateRoomModal
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        onCreateRoom={handleCreateRoom}
-      />
-      <LoginModal isOpen={isLoginModalOpen} onClose={closeLoginModal}>
-        <GoogleLoginButton onSuccess={onLoginSuccess} />
+      <CreateRoomModal isOpen={isCreateOpen} onClose={closeCreate} onCreateRoom={handleCreateRoom} />
+      <LoginModal isOpen={isLoginOpen} onClose={closeLogin}>
+        <LoginPanel onSuccess={onLoginSuccess} />
       </LoginModal>
     </HomeContainer>
   );

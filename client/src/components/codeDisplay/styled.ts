@@ -1,30 +1,30 @@
 import styled from 'styled-components';
-import { HTMLAttributes } from 'react';
+import { colors, fonts } from '../../styles/theme';
 
-interface TestCyProps extends HTMLAttributes<HTMLDivElement> {
-  'data-testid'?: string;
-}
-
-export const BlurredCode = styled.span<{ visible: boolean }>`
-  font-weight: bold;
-  font-size: 1.2rem;
-  filter: ${({ visible }) => (visible ? 'none' : 'blur(8px)')};
-  cursor: pointer;
-  transition: filter 0.3s ease;
+export const CodeContainer = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 12px;
+  background-color: ${colors.panel};
 `;
 
-export const CodeContainer = styled.div.attrs<TestCyProps>(() => ({
-  'data-testid': 'code-display', 
-}))`
-  display: flex;
-  position: absolute;
-    top: 100px;
-    right: 20px;
-  width: 150px;
-  height: 50px;
-  align-items: center;
-  background-color: rgb(18, 18, 19);
-  padding: 10px;
-  border-radius: 16px;
-  color: #fff;
-  `;
+export const CodeLabel = styled.span`
+  color: ${colors.muted};
+  font-family: ${fonts.body};
+  font-size: 0.8rem;
+`;
+
+export const BlurredCode = styled.button<{ $visible: boolean }>`
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  color: ${colors.text};
+  font-size: 1.05rem;
+  font-weight: bold;
+  letter-spacing: 2px;
+  cursor: pointer;
+  filter: ${({ $visible }) => ($visible ? 'none' : 'blur(6px)')};
+  transition: filter 0.3s ease;
+`;

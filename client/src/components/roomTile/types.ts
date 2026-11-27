@@ -1,6 +1,6 @@
+import type { RoomSummary } from '../../api/types';
+
 export interface RoomTileProps {
-  name: string;
-  userCount: number;
-  isPublic: boolean;
+  room: RoomSummary;
   onClick: () => void;
 }

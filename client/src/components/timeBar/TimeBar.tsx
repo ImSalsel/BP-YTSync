@@ -1,39 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import { TimeBarContainer, ProgressBar, TimeText, ProgressBarFull, ProgressIndicator } from './styled';
-import { useRoomContext } from '../../context/RoomContext';
+import { formatDuration } from '../../utils/format';
+import { ProgressFill, ProgressTrack, TimeBarContainer, TimeText } from './styled';
+import type { TimeBarProps } from './types';
 
-const TimeBar: React.FC = () => {
-  const { elapsedTime, player } = useRoomContext();
-  const [currentTime, setCurrentTime] = useState(0);
+/** Progress of the current track, computed from the server clock (same for everybody). */
+const TimeBar: React.FC<TimeBarProps> = ({ startedAt, durationMs, getServerNow }) => {
+  const [now, setNow] = useState(getServerNow);
 
   useEffect(() => {
-    if (elapsedTime !== null) {
-      setCurrentTime(elapsedTime);
-    }
+    setNow(getServerNow());
+    const timer = window.setInterval(() => setNow(getServerNow()), 500);
+    return () => window.clearInterval(timer);
+  }, [getServerNow, startedAt]);
 
-    const interval = setInterval(() => {
-      if (player && player.getCurrentTime) {
-        setCurrentTime(player.getCurrentTime() * 1000);
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [elapsedTime, player]);
-
-  const formatTime = (time: number) => {
-    const minutes = Math.floor(time / 60000);
-    const seconds = Math.floor((time % 60000) / 1000);
-    return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
-  };
-
-  const progress = (currentTime / (player?.getDuration() * 1000)) * 100;
+  const elapsed = Math.min(Math.max(now - startedAt, 0), durationMs);
+  const progress = durationMs > 0 ? (elapsed / durationMs) * 100 : 0;
 
   return (
     <TimeBarContainer>
-      <TimeText>{formatTime(currentTime)} / {formatTime(player?.getDuration() * 1000 || 0)}</TimeText>
-      <ProgressBarFull></ProgressBarFull>
-      <ProgressIndicator style={{ left: `${progress}%` }} />
-      <ProgressBar style={{ width: `${progress}%` }} />
+      <TimeText>{formatDuration(elapsed)}</TimeText>
+      <ProgressTrack
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress)}
+      >
+        <ProgressFill style={{ width: `${progress}%` }} />
+      </ProgressTrack>
+      <TimeText>{formatDuration(durationMs)}</TimeText>
     </TimeBarContainer>
   );
 };

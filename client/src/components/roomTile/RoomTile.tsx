@@ -1,23 +1,35 @@
 import React from 'react';
-import { LockIconContainer, RoomTileContainer, UserCount } from "./styled";
+import LockIcon from '@mui/icons-material/Lock';
+import MusicNoteIcon from '@mui/icons-material/MusicNote';
 import PersonIcon from '@mui/icons-material/Person';
-import LockIcon from '@mui/icons-material/Lock'; 
-import { RoomTileProps } from './types';
+import { NowPlayingLine, RoomName, RoomTileContainer, TileHeader, UserCount } from './styled';
+import type { RoomTileProps } from './types';
 
+/** Only plain https URLs may end up inside CSS `url("…")`. */
+const safeImageUrl = (url: string | undefined): string | null =>
+  url && /^https:\/\/[^"'()\\\s]+$/.test(url) ? url : null;
 
-
-const RoomTile: React.FC<RoomTileProps> = ({ name, userCount, isPublic, onClick }) => {
-  return (
-    <RoomTileContainer onClick={onClick}>
-      {name}
+const RoomTile: React.FC<RoomTileProps> = ({ room, onClick }) => (
+  <RoomTileContainer
+    type="button"
+    onClick={onClick}
+    $background={safeImageUrl(room.nowPlaying?.thumbnail)}
+    data-testid="room-tile"
+    aria-label={`${room.name}${room.isPrivate ? ', private' : ''}, ${room.userCount} listening`}
+  >
+    <TileHeader>
+      <span>{room.isPrivate && <LockIcon fontSize="small" titleAccess="Private room" />}</span>
       <UserCount>
-        {userCount} <PersonIcon />
+        {room.userCount} <PersonIcon fontSize="small" />
       </UserCount>
-      <LockIconContainer>
-        {!isPublic && <LockIcon style={{ marginLeft: '10px', color: '#ffffff' }} />} 
-      </LockIconContainer>
-    </RoomTileContainer>
-  );
-};
+    </TileHeader>
+    <RoomName>{room.name}</RoomName>
+    {room.nowPlaying && (
+      <NowPlayingLine title={room.nowPlaying.title}>
+        <MusicNoteIcon fontSize="inherit" /> {room.nowPlaying.title}
+      </NowPlayingLine>
+    )}
+  </RoomTileContainer>
+);
 
 export default RoomTile;

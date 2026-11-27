@@ -1,35 +1,14 @@
-import { styled } from "styled-components";
-
-
-
-export const VolumeSlider = styled.input`
-  position: absolute;
-  bottom: 80px; 
-  left: 50%;
-  transform: translateX(-50%) rotate(270deg);
-  width: 100px;
-  display: none; 
-`;
+import styled from 'styled-components';
+import { colors } from '../../styles/theme';
 
 export const VolumeControlWrapper = styled.div`
-  position: relative;
-  width: 60px; 
-  height: 160px; 
-  &:hover ${VolumeSlider} {
-    display: block;
-  }
-  margin-bottom: 120px; 
-  display: inline-block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 `;
 
-
-export const VolumeIconWrapper = styled.div`
-  position: absolute;
-  bottom: 2%;
-  left: 50%;
-  transform: translateX(-50%);
+export const VolumeSlider = styled.input`
+  width: 100px;
+  accent-color: ${colors.accentBright};
   cursor: pointer;
-  &:hover {
-    color:rgb(30, 45, 200); 
-  }
 `;

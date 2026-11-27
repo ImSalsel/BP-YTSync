@@ -1,170 +1,155 @@
-import React, { useState, useEffect, ReactNode, useCallback, useRef } from 'react';
-import { YouTubePlayer } from 'react-youtube';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Video, Opts } from './types';
-import { useWebSocket } from '../../context/WebSocketContext';
-import RoomContext from '../../context/RoomContext';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { emitWithAck } from '../../api/socket';
+import type { ChatMessage, JoinResult, QueueItem, RoomState, VideoInfo, Vote } from '../../api/types';
+import { useAuth } from '../../context/AuthContext';
+import RoomContext, { type Notice, type RoomContextValue, type RoomStatus } from '../../context/RoomContext';
+import { useSocket } from '../../context/SocketContext';
 
+const MAX_CHAT_MESSAGES = 200;
 
+export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { roomId = '' } = useParams<{ roomId: string }>();
+  const [searchParams] = useSearchParams();
+  const { socket, connected, getServerNow } = useSocket();
+  const { user } = useAuth();
 
-export const RoomProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { roomId } = useParams<{ roomId: string }>();
-  const navigate = useNavigate();
-  const [queue, setQueue] = useState<Video[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [volume, setVolume] = useState(50);
-  const [player, setPlayer] = useState<YouTubePlayer | null>(null);
-  const [youtubeVideoId, setYoutubeVideoId] = useState<string | null>(null);
-  const [elapsedTime, setElapsedTime] = useState<number | null>(null);
-  const [userCount, setUserCount] = useState(0);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const { socket } = useWebSocket();
-  const [isPrivate, setIsPrivate] = useState<boolean>(false);
+  const [status, setStatus] = useState<RoomStatus>('joining');
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [state, setState] = useState<RoomState | null>(null);
+  const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [roomCode, setRoomCode] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
+  // Invite links look like /room/<id>?code=ABC123
+  const codeRef = useRef<string | null>(searchParams.get('code'));
+  const noticeIdRef = useRef(0);
 
-  const videoIdRef = useRef<string | null>(null);
+  const showNotice = useCallback((text: string, kind: Notice['kind'] = 'error') => {
+    noticeIdRef.current += 1;
+    setNotice({ id: noticeIdRef.current, kind, text });
+  }, []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
 
-  useEffect(() => {
-    videoIdRef.current = youtubeVideoId;
-  }, [youtubeVideoId]);
+  const join = useCallback(
+    async (code?: string) => {
+      if (code !== undefined) codeRef.current = code;
+      setStatus('joining');
+      const response = await emitWithAck<JoinResult>(socket, 'room:join', {
+        roomId,
+        code: codeRef.current ?? undefined,
+      });
 
-  const handlePlayNextSong = useCallback(
-    ({ video, elapsedTime }: { video: Video; elapsedTime: number }) => {
-      if (videoIdRef.current === video.youtubeVideoId) {
-        // Temporarily clear the videoId and youtubeVideoId to force re-render
-        setYoutubeVideoId(null);
-  
-        setTimeout(() => {
-          setYoutubeVideoId(video.youtubeVideoId);
-          setElapsedTime(elapsedTime);
-        }, 100); // Add a small delay to ensure state updates
+      if (response.ok) {
+        setState(response.state);
+        setChat(response.chat);
+        setRoomCode(response.code);
+        setJoinError(null);
+        setStatus('joined');
+      } else if (response.code === 'CODE_REQUIRED' || response.code === 'BAD_CODE') {
+        setJoinError(response.code === 'BAD_CODE' ? response.error : null);
+        setStatus('needsCode');
+      } else if (response.code === 'NOT_FOUND') {
+        setStatus('notFound');
       } else {
-        setYoutubeVideoId(video.youtubeVideoId);
-        setElapsedTime(elapsedTime);
+        setJoinError(response.error);
+        setStatus('error');
       }
-  
-      videoIdRef.current = video.youtubeVideoId; // Update the ref to the current video ID
     },
-    []
+    [socket, roomId]
   );
 
-  const handleQueueUpdated = (updatedQueue: Video[]) => {
-    setQueue(updatedQueue);
-    if (updatedQueue.length === 0) {
-      setYoutubeVideoId(null);
-      setElapsedTime(null);
-    }
-  };
+  // Join on mount and again after every reconnect (server restart, network hiccup, new login).
+  useEffect(() => {
+    if (connected) void join();
+  }, [connected, join]);
 
   useEffect(() => {
     return () => {
-      if (socket && roomId) {
-        socket.emit('leaveRoom', roomId);
-      }
+      socket.emit('room:leave', { roomId });
     };
   }, [socket, roomId]);
 
   useEffect(() => {
-    if (!socket) return;
-  
-    const handleVotesUpdated = (videoId: string, likes: number, dislikes: number) => {
-      console.log('Votes updated:', { videoId, likes, dislikes });
-      setQueue((prevQueue) =>
-        prevQueue.map((video) =>
-          video.id === videoId
-            ? {
-                ...video,
-                likes, 
-                dislikes,
-              }
-            : video
-        )
-      );
+    const onState = (next: RoomState) => {
+      if (next.id === roomId) setState(next);
     };
-  
-    socket.on('votesUpdated', handleVotesUpdated);
-  
+    const onChat = (messageRoomId: string, message: ChatMessage) => {
+      if (messageRoomId === roomId) setChat((previous) => [...previous, message].slice(-MAX_CHAT_MESSAGES));
+    };
+    socket.on('room:state', onState);
+    socket.on('chat:message', onChat);
     return () => {
-      socket.off('votesUpdated', handleVotesUpdated);
+      socket.off('room:state', onState);
+      socket.off('chat:message', onChat);
     };
-  }, [socket]);
+  }, [socket, roomId]);
 
-  
-  useEffect(() => {
-    if (!socket || !roomId) return;
-  
-    socket.emit('checkRoomExists', roomId);
-  
-    socket.on('roomExists', (exists: boolean, privateRoom: boolean) => {
-      console.log('roomExists event received:', { exists, privateRoom });
-      if (!exists) {
-        console.log('Room does not exist, redirecting to home page');
-        navigate('/');
-      } else {
-        setIsPrivate(privateRoom); // Set whether the room is private
-        socket.emit('joinRoom', roomId);
-      }
-    });
-  
-    socket.on('queueUpdated', handleQueueUpdated);
-    socket.on('playNextSong', handlePlayNextSong);
-    socket.on('userCountUpdated', (roomId: string, count: number) => {
-      console.log('userCountUpdated event received:', roomId, count); // Debug log
-      setUserCount(count);
-    });
-  
-    return () => {
-      socket.off('roomExists');
-      socket.off('queueUpdated', handleQueueUpdated);
-      socket.off('playNextSong', handlePlayNextSong);
-      socket.off('userCountUpdated');
-    };
-  }, [roomId, navigate, handlePlayNextSong, socket]);
-
-  const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (socket) {
-      socket.emit('searchYouTube', searchTerm, roomId, (error: string | null) => {
-        if (error) {
-          setErrorMessage(error);
-        } else {
-          setErrorMessage(null);
-        }
-      });
-    }
-    setSearchTerm('');
-  };
-
-  const removeSong = (index: number) => {
-    if (socket) {
-      socket.emit('removeSong', index, roomId);
-    }
-  };
-
-  const opts: Opts = {
-    height: '100%',
-    width: '100%',
-    playerVars: {
-      autoplay: 1,
-      controls: 0,
-      showinfo: 0,
-      modestbranding: 1,
+  /** Sends a room action; shows the server's error message if it fails. */
+  const run = useCallback(
+    async <T extends object>(event: string, payload: object = {}) => {
+      const response = await emitWithAck<T>(socket, event, { roomId, ...payload });
+      if (!response.ok) showNotice(response.error);
+      return response;
     },
-  };
-
-  const onReady = (event: { target: YouTubePlayer }) => {
-    setPlayer(event.target);
-    event.target.setVolume(volume);
-    if (elapsedTime !== null) {
-      event.target.seekTo(elapsedTime / 1000, true);
-      event.target.playVideo();
-      
-    }
-  };
-
-  return (
-    <RoomContext.Provider value={{ queue, searchTerm, setSearchTerm, handleSearch, removeSong, socket, opts, onReady, handlePlayNextSong, youTubeVideoId: youtubeVideoId, volume, setVolume, player, elapsedTime, userCount, errorMessage, isPrivate, roomId }}>
-      {children}
-    </RoomContext.Provider>
+    [socket, roomId, showNotice]
   );
+
+  const search = useCallback(
+    (query: string) => emitWithAck<{ results: VideoInfo[] }>(socket, 'search', { query }),
+    [socket]
+  );
+  const addVideo = useCallback(async (videoId: string) => (await run('queue:add', { videoId })).ok, [run]);
+  const removeItem = useCallback(async (itemId: string) => void (await run('queue:remove', { itemId })), [run]);
+  const skip = useCallback(async () => void (await run('playback:skip')), [run]);
+  const vote = useCallback(async (value: Vote) => void (await run('playback:vote', { vote: value })), [run]);
+  const sendChat = useCallback(async (text: string) => (await run('chat:send', { text })).ok, [run]);
+  const reportPlaybackError = useCallback(
+    (itemId: string) => socket.emit('playback:error', { roomId, itemId }),
+    [socket, roomId]
+  );
+
+  const value = useMemo<RoomContextValue>(() => {
+    const userId = user?.id ?? null;
+    const playback = state?.playback ?? null;
+    const isOwner = userId !== null && state?.ownerId === userId;
+    const myVote = userId && playback
+      ? playback.woots.includes(userId)
+        ? 'woot'
+        : playback.mehs.includes(userId)
+          ? 'meh'
+          : null
+      : null;
+
+    return {
+      roomId,
+      status,
+      joinError,
+      state,
+      chat,
+      roomCode,
+      connected,
+      user,
+      notice,
+      dismissNotice,
+      getServerNow,
+      isOwner,
+      myVote,
+      canSkip: playback !== null && (isOwner || playback.item.addedBy.id === userId),
+      canRemove: (item: QueueItem) => isOwner || item.addedBy.id === userId,
+      join,
+      search,
+      addVideo,
+      removeItem,
+      skip,
+      vote,
+      sendChat,
+      reportPlaybackError,
+    };
+  }, [
+    roomId, status, joinError, state, chat, roomCode, connected, user, notice, dismissNotice, getServerNow,
+    join, search, addVideo, removeItem, skip, vote, sendChat, reportPlaybackError,
+  ]);
+
+  return <RoomContext.Provider value={value}>{children}</RoomContext.Provider>;
 };

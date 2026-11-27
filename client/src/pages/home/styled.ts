@@ -1,79 +1,82 @@
-import { Link } from 'react-router-dom';
 import styled from 'styled-components';
-import { HTMLAttributes } from 'react';
+import { breakpoints, colors, fonts } from '../../styles/theme';
 
-interface TestCyProps extends HTMLAttributes<HTMLDivElement> {
-  'data-testid'?: string;
-}
 export const HomeContainer = styled.div`
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100vh;
-  background-color: rgb(18, 18, 19);
+  min-height: 100vh;
+  padding: 24px 0;
+  overflow: hidden;
+  background-color: ${colors.panel};
 `;
 
-export const RoomsContainer = styled.div`
-  display: flex;
-  flex-wrap: wrap; 
-  justify-content: left;
-  margin-top: 0%;
-  width: 80%;
-  height: 40%;
-  border-radius: 24px;
-  gap: 20px;
-  background-color: rgb(31, 29, 32);
-  padding: 20px;
-  z-index: 1;
-  overflow-y: auto;
-
-  @media (max-width: 1000px) {
-    width: 90%; 
-    padding-left: 5%; 
-    padding-right: 5%; 
-  }
-`;
-
-export const StyledLink = styled(Link)`
-  text-decoration: none; 
-  color: inherit; 
-`;
-
-
-
-
-export const AddRoomTile = styled.div.attrs<TestCyProps>(() => ({
-  'data-testid': 'add-room-tile', 
-}))`
-  color: white;
-  padding: 20px;
-  border-radius: 10px;
-  cursor: pointer;
-  text-align: center;
-  width: 160px;
-  height: 100px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  background-color: #28a745;
-
-  &:hover {
-    background-color: #218838;
-  }
-`;
-
-export const Logo = styled.img`
-  width: 250px; 
-  height: 250px; 
-  margin-top: 5%;
+export const HomeHeader = styled.div`
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
 `;
 
 export const RoomTitle = styled.div`
-  font-size: 42px;
-  margin-bottom: 20px;
-  color: white;
   z-index: 1;
+  margin: 12px 0 4px;
+  color: ${colors.text};
+  font-size: 42px;
 `;
 
+export const Tagline = styled.p`
+  z-index: 1;
+  margin: 0 16px 20px;
+  color: ${colors.muted};
+  font-family: ${fonts.body};
+  text-align: center;
+`;
+
+export const StatusMessage = styled.p`
+  z-index: 1;
+  margin: 0 0 12px;
+  color: ${colors.muted};
+  font-family: ${fonts.body};
+`;
+
+export const RoomsContainer = styled.div`
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 20px;
+  width: 80%;
+  min-height: 180px;
+  max-height: 45vh;
+  padding: 20px;
+  overflow-y: auto;
+  border-radius: 24px;
+  background-color: ${colors.background};
+
+  @media (max-width: ${breakpoints.narrow}) {
+    width: 92%;
+    justify-content: center;
+  }
+`;
+
+export const AddRoomTile = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 200px;
+  height: 120px;
+  padding: 20px;
+  border: none;
+  border-radius: 10px;
+  background-color: ${colors.success};
+  color: ${colors.text};
+  font-size: 18px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: ${colors.successHover};
+  }
+`;

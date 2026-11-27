@@ -1,7 +1,6 @@
-import { YouTubePlayer } from "react-youtube";
-
 export interface VolumeControlProps {
   volume: number;
-  setVolume: (volume: number) => void;
-  player: YouTubePlayer;
+  muted: boolean;
+  onVolumeChange: (volume: number) => void;
+  onMutedChange: (muted: boolean) => void;
 }

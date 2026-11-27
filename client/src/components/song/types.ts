@@ -1,13 +1,8 @@
+import type { QueueItem } from '../../api/types';
+
 export interface SongProps {
-    video: {
-      id: string;
-      title: string;
-      thumbnail: string;
-      duration: number;
-      likes: number;
-      dislikes: number;
-    };
-    isPrivate: boolean;
-    onVote: (videoId: string, voteType: 'like' | 'dislike') => void;
-    onRemove: () => void;
-  }
+  item: QueueItem;
+  position: number;
+  canRemove: boolean;
+  onRemove: () => void;
+}

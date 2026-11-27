@@ -1,47 +1,36 @@
-import React, { useState } from 'react';
-import { VolumeSlider, VolumeIconWrapper, VolumeControlWrapper } from './styled';
+import React from 'react';
+import VolumeOffIcon from '@mui/icons-material/VolumeOff';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
-import VolumeMuteIcon from '@mui/icons-material/VolumeMute';
-import { VolumeControlProps } from './types';
+import VolumeDownIcon from '@mui/icons-material/VolumeDown';
+import { IconButton } from '../ui/styled';
+import { VolumeControlWrapper, VolumeSlider } from './styled';
+import type { VolumeControlProps } from './types';
 
-
-
-const VolumeControl: React.FC<VolumeControlProps> = ({ volume, setVolume, player }) => {
-  const [isHovered, setIsHovered] = useState(false);
-
-  const handleVolumeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const newVolume = Number(event.target.value);
-    setVolume(newVolume);
-    if (player && typeof player.setVolume === 'function') {
-      player.setVolume(newVolume);
-    }
-  };
-
-  const toggleMute = () => {
-    const newVolume = volume === 0 ? 100 : 0;
-    setVolume(newVolume);
-    if (player && typeof player.setVolume === 'function') {
-      player.setVolume(newVolume);
-    }
-  };
+/** Local volume – affects only this listener. */
+const VolumeControl: React.FC<VolumeControlProps> = ({ volume, muted, onVolumeChange, onMutedChange }) => {
+  const silent = muted || volume === 0;
 
   return (
-    <VolumeControlWrapper
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <VolumeIconWrapper onClick={toggleMute}>
-        {volume === 0 ? <VolumeMuteIcon /> : <VolumeUpIcon />}
-      </VolumeIconWrapper>
-      {isHovered && (
-        <VolumeSlider
-          type="range"
-          min="0"
-          max="100"
-          value={volume}
-          onChange={handleVolumeChange}
-        />
-      )}
+    <VolumeControlWrapper>
+      <IconButton
+        type="button"
+        onClick={() => onMutedChange(!muted)}
+        aria-label={muted ? 'Unmute' : 'Mute'}
+        title={muted ? 'Unmute' : 'Mute'}
+      >
+        {silent ? <VolumeOffIcon /> : volume < 50 ? <VolumeDownIcon /> : <VolumeUpIcon />}
+      </IconButton>
+      <VolumeSlider
+        type="range"
+        min={0}
+        max={100}
+        value={muted ? 0 : volume}
+        aria-label="Volume"
+        onChange={(event) => {
+          onVolumeChange(Number(event.target.value));
+          if (muted) onMutedChange(false);
+        }}
+      />
     </VolumeControlWrapper>
   );
 };

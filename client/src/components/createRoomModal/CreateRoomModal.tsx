@@ -1,62 +1,80 @@
-import { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { ErrorText } from '../ui/styled';
 import {
-  Modal,
-  ModalContent,
+  ButtonContainer,
+  CloseButton,
+  CreateRoomButton,
   CreateRoomForm,
   CreateRoomInput,
-  CreateRoomButton,
-  CloseButton,
-  ButtonContainer,
+  Hint,
+  Modal,
+  ModalContent,
   ToggleContainer,
-  ToggleLabel,
   ToggleInput,
+  ToggleLabel,
 } from './styled';
-import { CreateRoomModalProps } from './types';
-
-
+import type { CreateRoomModalProps } from './types';
 
 const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ isOpen, onClose, onCreateRoom }) => {
-  const [newRoom, setNewRoom] = useState('');
-  const [isPublic, setIsPublic] = useState(true); // Default to public room
-  const [userLimit, setUserLimit] = useState<number | null>(null);
+  const [name, setName] = useState('');
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const sanitizeInput = (input: string) => {
-    return input.replace(/[^a-zA-Z0-9 ]/g, ''); // Remove special characters
-  };
+  useEffect(() => {
+    if (isOpen) setError(null);
+  }, [isOpen]);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const sanitizedRoomName = sanitizeInput(newRoom.trim());
-    if (sanitizedRoomName) {
-      onCreateRoom(sanitizedRoomName, isPublic, userLimit); // Pass room details to the parent
-      setNewRoom('');
-      setUserLimit(null);
-      onClose();
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (trimmed.length < 2 || busy) return;
+    setBusy(true);
+    const failure = await onCreateRoom(trimmed, isPrivate);
+    setBusy(false);
+    if (failure) {
+      setError(failure);
+    } else {
+      setName('');
+      setIsPrivate(false);
     }
   };
 
   if (!isOpen) return null;
 
   return (
-    <Modal>
-      <ModalContent>
+    <Modal onClick={onClose} data-testid="create-room-modal">
+      <ModalContent role="dialog" aria-modal="true" aria-labelledby="create-room-title" onClick={(e) => e.stopPropagation()}>
+        <h2 id="create-room-title">New room</h2>
         <CreateRoomForm onSubmit={handleSubmit}>
           <CreateRoomInput
             type="text"
-            value={newRoom}
-            onChange={(e) => setNewRoom(sanitizeInput(e.target.value))}
-            placeholder="Enter room name"
-            maxLength={20}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Room name"
+            aria-label="Room name"
+            minLength={2}
+            maxLength={32}
+            autoFocus
             data-testid="create-room-input"
           />
-          <ToggleContainer>
+          <ToggleContainer role="radiogroup" aria-label="Room type">
             <ToggleLabel>
               <ToggleInput
                 type="radio"
                 name="roomType"
                 value="public"
-                checked={isPublic}
-                onChange={() => setIsPublic(true)}
+                checked={!isPrivate}
+                onChange={() => setIsPrivate(false)}
                 data-testid="public-room"
               />
               Public
@@ -66,16 +84,23 @@ const CreateRoomModal: React.FC<CreateRoomModalProps> = ({ isOpen, onClose, onCr
                 type="radio"
                 name="roomType"
                 value="private"
-                checked={!isPublic}
-                onChange={() => setIsPublic(false)}
+                checked={isPrivate}
+                onChange={() => setIsPrivate(true)}
                 data-testid="private-room"
               />
               Private
             </ToggleLabel>
           </ToggleContainer>
-
+          <Hint>
+            {isPrivate
+              ? 'Only people with the room code (or your invite link) can join.'
+              : 'Anyone can join from the lobby.'}
+          </Hint>
+          {error && <ErrorText role="alert">{error}</ErrorText>}
           <ButtonContainer>
-            <CreateRoomButton type="submit" data-testid="create-room-button">Create Room</CreateRoomButton>
+            <CreateRoomButton type="submit" disabled={busy || name.trim().length < 2} data-testid="create-room-button">
+              Create room
+            </CreateRoomButton>
             <CloseButton type="button" onClick={onClose}>
               Cancel
             </CloseButton>

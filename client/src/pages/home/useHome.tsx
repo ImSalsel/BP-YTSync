@@ -1,115 +1,77 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Cookies from 'js-cookie';
+import { emitWithAck } from '../../api/socket';
+import type { RoomSummary } from '../../api/types';
 import { useAuth } from '../../context/AuthContext';
-import { useWebSocket } from '../../context/WebSocketContext';
-import { Room } from './types';
-
-
+import { useSocket } from '../../context/SocketContext';
+import type { PendingAction } from './types';
 
 const useHome = () => {
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [redirectToRoom, setRedirectToRoom] = useState<string | null>(null);
-  const { isAuthenticated, login } = useAuth();
+  const { socket, connected } = useSocket();
+  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const { socket } = useWebSocket();
 
+  const [rooms, setRooms] = useState<RoomSummary[]>([]);
+  const [isCreateOpen, setCreateOpen] = useState(false);
+  const [isLoginOpen, setLoginOpen] = useState(false);
+  const [pending, setPending] = useState<PendingAction>(null);
 
+  // Live list of rooms (user counts, what is playing).
   useEffect(() => {
-    if (!socket) return;
-
-    socket.on('roomListUpdated', (updatedRooms: Room[]) => {
-      setRooms(updatedRooms);
+    if (!connected) return;
+    socket.on('lobby:rooms', setRooms);
+    void emitWithAck<{ rooms: RoomSummary[] }>(socket, 'lobby:subscribe').then((response) => {
+      if (response.ok) setRooms(response.rooms);
     });
-
-    socket.on('userCountUpdated', (roomId: string, count: number) => {
-      setRooms((prevRooms) =>
-        prevRooms.map((room) =>
-          room.name === roomId ? { ...room, userCount: count } : room
-        )
-      );
-    });
-
-    socket.emit('getRoomList');
-
     return () => {
-      socket.off('roomListUpdated');
-      socket.off('userCountUpdated');
+      socket.off('lobby:rooms', setRooms);
+      socket.emit('lobby:unsubscribe');
     };
-  }, [socket]);
+  }, [socket, connected]);
 
-  const handleCreateRoom = (roomName: string, isPublic: boolean, userLimit: number | null) => {
-    if (socket) {
-      const creatorId = Cookies.get('userId');
-      if (creatorId !== undefined) {
-        socket.emit('createRoom', roomName, isPublic, userLimit, creatorId);
-        socket.on('roomListUpdated', (updatedRooms: Room[]) => {
-          setRooms(updatedRooms);
-          navigate(`/room/${roomName}`);
-        });
-      }
-      else {
-        setIsLoginModalOpen(true);
-        
-      }
+  const openRoom = useCallback((roomId: string) => navigate(`/room/${encodeURIComponent(roomId)}`), [navigate]);
 
-    }
-  };
-
-  const handleRoomClick = (roomName: string, isPublic: boolean) => {
-    const userId = Cookies.get('userId');
-    if (!userId) {
-      setRedirectToRoom(roomName);
-      setIsLoginModalOpen(true);
+  const handleRoomClick = (room: RoomSummary) => {
+    if (!isAuthenticated) {
+      setPending({ type: 'join', roomId: room.id });
+      setLoginOpen(true);
       return;
     }
-  
-    if (isPublic) {
-      navigate(`/room/${roomName}`);
-      socket?.emit('joinRoom', roomName); // Emit joinRoom directly for public rooms
-    } else {
-      const code = prompt('Enter the code to join this private room:');
-      if (code) {
-        socket?.emit('verifyRoomCode', roomName, code, (response: { success: boolean; error?: string }) => {
-          if (response.success) {
-            navigate(`/room/${roomName}`);
-            socket?.emit('joinRoom', roomName); // Emit joinRoom after successful verification
-          } else {
-            alert(response.error || 'Failed to verify the room code');
-          }
-        });
-      }
+    // Private rooms ask for the code on the room page (and the server checks it).
+    openRoom(room.id);
+  };
+
+  const openCreate = () => {
+    if (!isAuthenticated) {
+      setPending({ type: 'create' });
+      setLoginOpen(true);
+      return;
     }
+    setCreateOpen(true);
   };
 
-  const openModal = () => {
-    if (isAuthenticated) {
-      setIsModalOpen(true);
-    } else {
-      setIsLoginModalOpen(true);
-    }
+  /** Resolves with an error message, or null when the room was created. */
+  const handleCreateRoom = async (name: string, isPrivate: boolean): Promise<string | null> => {
+    if (!connected) return 'Connecting to the server, try again in a moment.';
+    const response = await emitWithAck<{ roomId: string }>(socket, 'room:create', { name, isPrivate });
+    if (!response.ok) return response.error;
+    setCreateOpen(false);
+    openRoom(response.roomId);
+    return null;
   };
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-  };
-
-  const closeLoginModal = () => {
-    setIsLoginModalOpen(false);
-    setRedirectToRoom(null);
-  };
+  const closeCreate = useCallback(() => setCreateOpen(false), []);
+  const openLogin = useCallback(() => setLoginOpen(true), []);
+  const closeLogin = useCallback(() => {
+    setLoginOpen(false);
+    setPending(null);
+  }, []);
 
   const onLoginSuccess = () => {
-    login();
-    setIsLoginModalOpen(false);
-    if (redirectToRoom) {
-      navigate(`/room/${redirectToRoom}`);
-      setRedirectToRoom(null);
-    } else {
-      setIsModalOpen(true);
-    }
+    setLoginOpen(false);
+    if (pending?.type === 'join') openRoom(pending.roomId);
+    if (pending?.type === 'create') setCreateOpen(true);
+    setPending(null);
   };
 
   const particlesProps = useMemo(
@@ -128,14 +90,16 @@ const useHome = () => {
 
   return {
     rooms,
-    isModalOpen,
-    isLoginModalOpen,
+    connected,
+    isCreateOpen,
+    isLoginOpen,
     particlesProps,
-    handleCreateRoom,
     handleRoomClick,
-    openModal,
-    closeModal,
-    closeLoginModal,
+    handleCreateRoom,
+    openCreate,
+    closeCreate,
+    openLogin,
+    closeLogin,
     onLoginSuccess,
   };
 };

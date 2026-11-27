@@ -1,86 +1,46 @@
-import { styled } from "styled-components";
-import { HTMLAttributes } from 'react';
+import { styled } from 'styled-components';
+import { colors, fonts } from '../../styles/theme';
+import { Button, TextInput } from '../ui/styled';
 
-interface TestCyProps extends HTMLAttributes<HTMLDivElement> {
-  'data-testid'?: string;
-}
-export const Modal = styled.div.attrs<TestCyProps>(() => ({
-  'data-testid': 'create-room-modal', 
-}))`
+export const Modal = styled.div`
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.8); 
+  inset: 0;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1;
+  padding: 16px;
+  background-color: rgba(0, 0, 0, 0.8);
 `;
 
 export const ModalContent = styled.div`
-  background-color: rgb(31, 29, 32); 
-  padding: 20px;
-  border-radius: 10px;
-  width: 300px;
+  width: min(360px, 100%);
+  padding: 24px;
+  border-radius: 12px;
+  background-color: ${colors.background};
+  color: ${colors.text};
   text-align: center;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
-  color: white; 
-  font-family: 'Orbitron' ;
-`;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 
-export const CloseButton = styled.button`
-  background-color:rgb(214, 46, 55);
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  cursor: pointer;
-  border-radius: 5px;
-  font-size: 16px;
+  h2 {
+    margin: 0 0 16px;
+    font-size: 1.2rem;
+  }
 `;
 
 export const CreateRoomForm = styled.form`
   display: flex;
   flex-direction: column;
-  align-items: center;
-  z-index: 1;
-`;
-
-export const CreateRoomInput = styled.input`
-  padding: 10px;
-  margin-bottom: 10px;
-  border: 1px solid #ccc;
-  border-radius: 5px;
-  font-size: 16px;
-  background-color: rgb(18, 18, 19); 
-  color: white; 
-`;
-
-export const ButtonContainer = styled.div`
-  display: flex;
-  flex-direction: row;
+  align-items: stretch;
   gap: 10px;
 `;
 
-export const CreateRoomButton = styled.button`
-  background-color: #28a745;
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  cursor: pointer;
-  border-radius: 5px;
-  font-size: 16px;
-
-  &:hover {
-    background-color: #218838;
-  }
-`;
+export const CreateRoomInput = styled(TextInput)``;
 
 export const ToggleContainer = styled.div`
   display: flex;
-  justify-content: space-between;
-  margin: 10px 0;
+  justify-content: center;
+  gap: 24px;
 `;
 
 export const ToggleLabel = styled.label`
@@ -91,16 +51,24 @@ export const ToggleLabel = styled.label`
 `;
 
 export const ToggleInput = styled.input`
-  margin-right: 5px;
+  margin-right: 6px;
+  accent-color: ${colors.accentBright};
 `;
 
-
-
-export const UserLimitInput = styled.input`
-  width: 100%;
-  margin: 10px 0;
-  padding: 10px;
-  font-size: 1rem;
-  border: 1px solid #ccc;
-  border-radius: 5px;
+export const Hint = styled.p`
+  margin: 0;
+  color: ${colors.muted};
+  font-family: ${fonts.body};
+  font-size: 0.85rem;
 `;
+
+export const ButtonContainer = styled.div`
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+`;
+
+export const CreateRoomButton = styled(Button)``;
+
+export const CloseButton = styled(Button).attrs({ $variant: 'danger' as const })``;

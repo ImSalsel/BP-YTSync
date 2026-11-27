@@ -1,21 +1,21 @@
-import { styled } from "styled-components";
+import { styled } from 'styled-components';
+import { colors } from '../../styles/theme';
 
 export const ModalOverlay = styled.div`
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  padding: 16px;
+  background-color: rgba(0, 0, 0, 0.7);
 `;
 
 export const ModalContent = styled.div`
-  background-color: white;
-  padding: 20px;
-  border-radius: 10px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  padding: 28px;
+  border-radius: 16px;
+  background-color: ${colors.background};
+  color: ${colors.text};
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 `;

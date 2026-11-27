@@ -1,59 +1,89 @@
 import React from 'react';
-import { Overlay, QueueContainer, RoomContainer, SearchBar, SearchForm, VideoPlayer } from './styled';
-import YouTube from 'react-youtube';
-import { RoomProvider } from './useRoom';
-import NoVideo from '../../components/noVideo/NoVideo';
-import Queue from '../../components/quene/Queue';
-import SongTitle from '../../components/songTitle/SongTitle';
+import { useNavigate } from 'react-router-dom';
+import JoinCodeForm from '../../components/joinCodeForm/JoinCodeForm';
+import Notice from '../../components/notice/Notice';
+import NowPlaying from '../../components/nowPlaying/NowPlaying';
+import SearchBox from '../../components/searchBox/SearchBox';
+import SidePanel from '../../components/sidePanel/SidePanel';
+import SyncedPlayer from '../../components/syncedPlayer/SyncedPlayer';
 import TopBar from '../../components/topBar/TopBar';
-import ErrorMessage from '../../components/errorMessage/ErrorMessage';
-import CodeDisplay from '../../components/codeDisplay/CodeDisplay';
+import { Button, Card, CenteredScreen, Muted } from '../../components/ui/styled';
 import { useRoomContext } from '../../context/RoomContext';
+import { usePersistentState } from '../../hooks/usePersistentState';
+import { PlayerArea, RoomContainer } from './styled';
+import { RoomProvider } from './useRoom';
 
 const RoomContent: React.FC = () => {
-  const { searchTerm, setSearchTerm, handleSearch, opts, onReady, youTubeVideoId: videoId, volume, setVolume, player, errorMessage, isPrivate, socket, roomId } = useRoomContext();
-  console.log('isPrivate:', isPrivate); // Debug log
+  const { roomId, status, joinError, state, join, getServerNow, reportPlaybackError, notice, dismissNotice } =
+    useRoomContext();
+  const navigate = useNavigate();
+  const [volume, setVolume] = usePersistentState('ytsync.volume', 50);
+  const [muted, setMuted] = usePersistentState('ytsync.muted', false);
+
+  if (status === 'notFound') {
+    return (
+      <CenteredScreen>
+        <Card>
+          <h1>Room not found</h1>
+          <p>The room &quot;{roomId}&quot; does not exist or was closed after everybody left.</p>
+          <Button type="button" onClick={() => navigate('/')}>
+            Back to the lobby
+          </Button>
+        </Card>
+      </CenteredScreen>
+    );
+  }
+
+  if (status === 'needsCode') {
+    return <JoinCodeForm roomId={roomId} error={joinError} onSubmit={(code) => void join(code)} />;
+  }
+
+  if (status === 'error' && !state) {
+    return (
+      <CenteredScreen>
+        <Card>
+          <h1>Cannot join the room</h1>
+          <p>{joinError}</p>
+          <Button type="button" onClick={() => void join()}>
+            Try again
+          </Button>
+        </Card>
+      </CenteredScreen>
+    );
+  }
+
+  if (!state) {
+    return (
+      <CenteredScreen>
+        <Muted>Joining the room…</Muted>
+      </CenteredScreen>
+    );
+  }
+
   return (
-    <RoomContainer>
+    <RoomContainer data-testid="room-container">
       <TopBar />
-      {isPrivate && <CodeDisplay roomId={roomId} socket={socket}  />}
-      <SearchForm onSubmit={handleSearch}>
-        <SearchBar
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search for a video or paste a YouTube link..."
-          data-testid="search-bar"
+      <SearchBox />
+      <PlayerArea>
+        <SyncedPlayer
+          playback={state.playback}
+          volume={volume}
+          muted={muted}
+          getServerNow={getServerNow}
+          onPlaybackError={reportPlaybackError}
         />
-      </SearchForm>
-      {errorMessage && <ErrorMessage message={errorMessage} />}
-      <VideoPlayer>
-      <Overlay />
-        {videoId ? (
-          <YouTube
-            videoId={videoId}
-            opts={opts}
-            onReady={onReady}
-            style={{ width: '100%', height: '100%' }}
-          />
-        ) : (
-          <NoVideo />
-        )}
-      </VideoPlayer>
-      <QueueContainer>
-        <Queue />
-      </QueueContainer>
-      <SongTitle volume={volume} setVolume={setVolume} player={player} />
+      </PlayerArea>
+      <NowPlaying volume={volume} muted={muted} onVolumeChange={setVolume} onMutedChange={setMuted} />
+      <SidePanel />
+      <Notice notice={notice} onDismiss={dismissNotice} />
     </RoomContainer>
   );
 };
 
-const Room: React.FC = () => {
-  return (
-    <RoomProvider>
-      <RoomContent />
-    </RoomProvider>
-  );
-};
+const Room: React.FC = () => (
+  <RoomProvider>
+    <RoomContent />
+  </RoomProvider>
+);
 
 export default Room;

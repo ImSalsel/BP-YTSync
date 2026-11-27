@@ -1,55 +1,60 @@
-import { styled } from "styled-components";
-import { HTMLAttributes } from 'react';
+import { styled } from 'styled-components';
+import { colors, fonts } from '../../styles/theme';
 
-interface TestCyProps extends HTMLAttributes<HTMLDivElement> {
-  'data-testid'?: string;
-}
-
-export const RoomTileContainer = styled.div.attrs<TestCyProps>(() => ({
-  'data-testid': 'room-tile', 
-}))`
-  background-color: rgb(18, 18, 19);
-  color: white;
-  padding: 20px;
-  border-radius: 10px;
-  cursor: pointer;
-  text-align: center;
-  width: 160px;
-  height: 100px;
+export const RoomTileContainer = styled.button<{ $background: string | null }>`
   display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  position: relative;
-  
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  width: 200px;
+  height: 120px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background-color: ${colors.panel};
+  background-image: ${({ $background }) =>
+    $background
+      ? `linear-gradient(rgba(18, 18, 19, 0.72), rgba(18, 18, 19, 0.92)), url("${$background}")`
+      : 'none'};
+  background-position: center;
+  background-size: cover;
+  color: ${colors.text};
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
 
   &:hover {
-    background-color: #0056b3;
+    background-color: ${colors.tileHover};
+    transform: translateY(-2px);
   }
 `;
 
-export const UserCount = styled.div`
-  position: absolute;
-  top: 3%;
-  right: 3%;
+export const TileHeader = styled.div`
   display: flex;
   align-items: center;
-  font-size: 1.2rem;
-  font-weight: bold;
-
-  margin-left: 100px;
-  svg {
-    margin-left: 5px;
-  }
+  justify-content: space-between;
+  min-height: 20px;
 `;
 
-export const LockIconContainer = styled.div`
-  position: absolute;
-  top: 3%;
-  left: 3%;
+export const UserCount = styled.span`
   display: flex;
   align-items: center;
-  font-size: 1.2rem;
+  gap: 2px;
   font-weight: bold;
 `;
 
+export const RoomName = styled.div`
+  overflow: hidden;
+  font-size: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+`;
+
+export const NowPlayingLine = styled.div`
+  overflow: hidden;
+  color: ${colors.muted};
+  font-family: ${fonts.body};
+  font-size: 0.75rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+`;
