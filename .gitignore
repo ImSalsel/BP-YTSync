@@ -1,5 +1,12 @@
-﻿server/node_modules
+﻿node_modules/
+dist/
+
+# Local configuration (see server/.env.example)
+.env
+*.env
+!.env.example
 client/API.env
-client/.env
-server/.env
-server/dist
+
+# Test artifacts
+client/cypress/screenshots/
+client/cypress/videos/
