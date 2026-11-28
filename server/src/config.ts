@@ -17,10 +17,14 @@ export interface AppConfig {
   /** How long an empty room survives before it is deleted. */
   roomIdleTtlMs: number;
   maxVideoDurationMs: number;
-  maxQueueLength: number;
-  maxQueuedPerUser: number;
+  /** Max number of DJs waiting in one room. */
+  maxWaitlist: number;
+  maxPlaylists: number;
+  maxPlaylistItems: number;
   maxRooms: number;
   maxRoomsPerUser: number;
+  /** SQLite database file (users and playlists). `:memory:` keeps it in memory only. */
+  databasePath: string;
   /** Built client (Vite `dist`) served by this server in production, if it exists. */
   clientDistDir: string;
 }
@@ -54,10 +58,12 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): AppConfig => {
     defaultRooms: env.DEFAULT_ROOMS !== undefined ? list(env.DEFAULT_ROOMS) : ['music', 'Rave in the grave'],
     roomIdleTtlMs: positiveInt(env.ROOM_IDLE_TTL_SECONDS, 300) * 1000,
     maxVideoDurationMs: positiveInt(env.MAX_VIDEO_MINUTES, 20) * 60_000,
-    maxQueueLength: positiveInt(env.MAX_QUEUE_LENGTH, 100),
-    maxQueuedPerUser: positiveInt(env.MAX_QUEUED_PER_USER, 10),
+    maxWaitlist: positiveInt(env.MAX_WAITLIST, 50),
+    maxPlaylists: positiveInt(env.MAX_PLAYLISTS_PER_USER, 25),
+    maxPlaylistItems: positiveInt(env.MAX_PLAYLIST_ITEMS, 500),
     maxRooms: positiveInt(env.MAX_ROOMS, 100),
     maxRoomsPerUser: positiveInt(env.MAX_ROOMS_PER_USER, 3),
+    databasePath: env.DATABASE_PATH?.trim() || path.resolve(here, '../data/ytsync.db'),
     clientDistDir: env.CLIENT_DIST_DIR ?? path.resolve(here, '../../client/dist'),
   };
 };

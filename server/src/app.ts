@@ -6,15 +6,19 @@ import path from 'node:path';
 import { Server } from 'socket.io';
 import { AuthService } from './auth.js';
 import type { AppConfig } from './config.js';
+import { openDatabase, type Db } from './db.js';
+import { PlaylistStore } from './playlists.js';
 import { RateLimiterMap } from './rateLimit.js';
-import { RoomManager, type RoomEvents, type RoomManagerOptions } from './rooms.js';
-import { LOBBY_CHANNEL, registerSocketHandlers, type IoServer } from './socket.js';
+import { RoomManager, type RoomEvents, type RoomManagerOptions, type TrackSource } from './rooms.js';
+import { LOBBY_CHANNEL, registerSocketHandlers, userChannel, type IoServer } from './socket.js';
 import { AppError, type ErrorCode, type User } from './types.js';
 import { YouTubeDataApi, type VideoProvider } from './youtube.js';
 
 export interface AppDeps {
   /** Replaces the YouTube Data API (used by tests). */
   videos?: VideoProvider;
+  /** Already opened database (tests); otherwise `config.databasePath` is opened. */
+  db?: Db;
   roomOptions?: Partial<RoomManagerOptions>;
 }
 
@@ -64,6 +68,12 @@ const createBroadcaster = (io: IoServer, getRooms: () => RoomManager): RoomEvent
 export const createApp = (config: AppConfig, deps: AppDeps = {}) => {
   const auth = new AuthService(config);
   const videos = deps.videos ?? new YouTubeDataApi(config.youtubeApiKey);
+  const db = deps.db ?? openDatabase(config.databasePath);
+  const playlists = new PlaylistStore(db, {
+    maxPlaylists: config.maxPlaylists,
+    maxItems: config.maxPlaylistItems,
+    maxVideoDurationMs: config.maxVideoDurationMs,
+  });
 
   const app = express();
   app.disable('x-powered-by');
@@ -78,17 +88,31 @@ export const createApp = (config: AppConfig, deps: AppDeps = {}) => {
     serveClient: false,
   });
 
+  const notifyPlaylists = (userId: string) => {
+    io.to(userChannel(userId)).emit('playlists:changed', playlists.list(userId));
+  };
+
+  // The DJ rotation plays from the DJs' active playlists.
+  const tracks: TrackSource = {
+    hasTracks: (userId) => playlists.hasTracks(userId),
+    nextTrack: (userId) => {
+      const track = playlists.takeNextTrack(userId);
+      if (track) notifyPlaylists(userId); // the song moved to the end of the playlist
+      return track;
+    },
+  };
+
   const rooms: RoomManager = new RoomManager(
     {
       idleTtlMs: config.roomIdleTtlMs,
-      maxQueueLength: config.maxQueueLength,
-      maxQueuedPerUser: config.maxQueuedPerUser,
       maxVideoDurationMs: config.maxVideoDurationMs,
+      maxWaitlist: config.maxWaitlist,
       maxRooms: config.maxRooms,
       maxRoomsPerUser: config.maxRoomsPerUser,
       ...deps.roomOptions,
     },
-    createBroadcaster(io, () => rooms)
+    createBroadcaster(io, () => rooms),
+    tracks
   );
 
   for (const name of config.defaultRooms) {
@@ -99,7 +123,7 @@ export const createApp = (config: AppConfig, deps: AppDeps = {}) => {
     }
   }
 
-  registerSocketHandlers(io, { rooms, videos, auth });
+  registerSocketHandlers(io, { rooms, videos, auth, playlists, notifyPlaylists });
 
   // ------------------------------------------------------------- HTTP API
 
@@ -124,7 +148,9 @@ export const createApp = (config: AppConfig, deps: AppDeps = {}) => {
   app.post('/api/auth/google', async (req, res) => {
     try {
       if (!authLimiter.take(req.ip ?? 'unknown')) throw new AppError('RATE_LIMITED', 'Too many attempts, wait a minute.');
-      await sendSession(res, await auth.loginWithGoogle(req.body?.credential));
+      const user = await auth.loginWithGoogle(req.body?.credential);
+      playlists.upsertUser(user);
+      await sendSession(res, user);
     } catch (error) {
       sendError(res, error);
     }
@@ -164,8 +190,11 @@ export const createApp = (config: AppConfig, deps: AppDeps = {}) => {
   const close = () =>
     new Promise<void>((resolve) => {
       rooms.shutdown();
-      void io.close(() => resolve());
+      void io.close(() => {
+        if (db.open) db.close();
+        resolve();
+      });
     });
 
-  return { app, httpServer, io, rooms, close };
+  return { app, httpServer, io, rooms, playlists, auth, close };
 };

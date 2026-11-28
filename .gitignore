@@ -1,6 +1,9 @@
 ﻿node_modules/
 dist/
 
+# SQLite database (users and playlists)
+server/data/
+
 # Local configuration (see server/.env.example)
 .env
 *.env
