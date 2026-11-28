@@ -4,10 +4,12 @@ Implementace webové aplikace pro synchronizované přehrávání YouTube videí
 
 - **Místnosti** – veřejné, nebo soukromé chráněné kódem (s pozvánkovým odkazem `…/room/<id>?code=XXXXXX`).
 - **Synchronizované přehrávání** – server určuje, co hraje a od kdy, všichni posluchači slyší totéž ve stejný okamžik.
-- **Společná fronta** – vyhledávání na YouTube nebo vložení odkazu, odebírání vlastních skladeb, majitel místnosti může odebrat cokoli.
-- **Hlasování woot / meh** – když většina posluchačů dá „meh“, skladba se přeskočí. DJ (kdo skladbu přidal) a majitel místnosti ji mohou přeskočit rovnou.
+- **Rotace DJů** – jako v plug.dj: kdo chce hrát, zařadí se do fronty DJů. Na řadě hraje další skladbu ze svého aktivního playlistu (ta se přesune na konec playlistu) a sám se zařadí na konec fronty.
+- **Zahrát jednou** – libovolnou skladbu z vyhledávání (nemusí být v playlistu) lze pustit na svůj příští tah. Kdo v rotaci není, zařadí se do fronty jen kvůli ní a po jejím dohrání se už znovu nezařadí; kdo v rotaci je, zahraje ji místo skladby z playlistu a pokračuje dál.
+- **Playlisty** – vlastní playlisty uložené v SQLite, v panelu vysouvaném zespodu (tlačítko *Playlists* vlevo dole): vyhledávání na YouTube nebo vložení odkazu (načte se hned, bez Enteru), přetahování, „přesunout nahoru“, zamíchání, výběr aktivního playlistu, tlačítko **Grab** pro uložení právě hrající skladby.
+- **Hlasování woot / meh** – když většina posluchačů dá „meh“, skladba se přeskočí (DJ se počítá jako „woot“ své skladby). DJ a majitel místnosti ji mohou přeskočit rovnou.
 - **Chat a seznam posluchačů** v každé místnosti.
-- **Přihlášení** přes Google, nebo jako host pod přezdívkou.
+- **Přihlášení** přes Google (playlisty a DJování), nebo jako host pod přezdívkou (poslouchání, hlasování, chat).
 
 ## Rychlý start (vývoj)
 
@@ -17,8 +19,8 @@ Potřeba: Node.js 22+ a [YouTube Data API v3 klíč](https://console.cloud.googl
 # 1) server
 cd server
 npm install
-cp .env.example .env        # doplň YOUTUBE_API_KEY (a volitelně GOOGLE_CLIENT_ID, SESSION_SECRET)
-npm run dev                 # http://localhost:4000
+cp .env.example .env        # doplň YOUTUBE_API_KEY, GOOGLE_CLIENT_ID a SESSION_SECRET
+npm run dev                 # http://localhost:4000 (restartuje se i po změně .env)
 
 # 2) klient (v druhém terminálu)
 cd client
@@ -27,7 +29,10 @@ npm run dev                 # http://localhost:5173
 ```
 
 Vite v režimu vývoje přeposílá `/api` a `/socket.io` na server (viz `client/vite.config.ts`), takže není potřeba řešit CORS.
-Bez `YOUTUBE_API_KEY` aplikace běží, ale nejde vyhledávat ani přidávat videa. Bez `GOOGLE_CLIENT_ID` funguje jen přihlášení hosta.
+Bez `YOUTUBE_API_KEY` aplikace běží, ale nejde vyhledávat ani přidávat skladby do playlistů.
+Bez `GOOGLE_CLIENT_ID` funguje jen přihlášení hosta – hosté mohou poslouchat, hlasovat a chatovat, ale nemají playlisty, takže nemohou DJovat.
+
+Playlisty se ukládají do SQLite souboru `server/data/ytsync.db` (jiná cesta přes `DATABASE_PATH`). Databáze a tabulky se vytvoří samy při prvním spuštění.
 
 ### Google přihlášení
 
@@ -49,12 +54,12 @@ Nastav `SESSION_SECRET`, jinak se po každém restartu serveru všichni odhlás�
 ## Testy
 
 ```bash
-cd server && npm test           # unit testy logiky místností + integrační test Socket.IO serveru
+cd server && npm test           # rotace DJů, playlisty nad SQLite, YouTube parser + integrační test Socket.IO serveru
 cd client && npm run lint && npm run build
 cd client && npm run cy:run     # E2E (Cypress) – musí běžet server i klient
 ```
 
-Test vyhledávání v Cypressu potřebuje YouTube API klíč a spouští se přes `npx cypress run --expose withYouTube=true`.
+Cypress se nedokáže přihlásit přes Google, proto testuje hlavně lobby, soukromé místnosti, chat a omezení pro hosty. Playlisty a rotaci DJů pokrývají testy serveru.
 
 ## Architektura
 
@@ -62,10 +67,15 @@ Test vyhledávání v Cypressu potřebuje YouTube API klíč a spouští se pře
 client/  React + Vite + styled-components
   src/context/AuthContext.tsx     přihlášení (session token v localStorage)
   src/context/SocketContext.tsx   jedno Socket.IO spojení + synchronizace hodin se serverem
-  src/pages/room/useRoom.tsx      stav místnosti a akce (fronta, hlasování, chat)
+  src/context/PlaylistContext.tsx playlisty přihlášeného uživatele (živé aktualizace)
+  src/pages/room/useRoom.tsx      stav místnosti a akce (rotace DJů, hlasování, chat)
   src/components/syncedPlayer/    YouTube IFrame API přehrávač, který sleduje server
-server/  Node + Express + Socket.IO
-  src/rooms.ts      RoomManager – místnosti, fronta, časovače, hlasování (bez síťového kódu)
+  src/components/waitlist/        panel rotace DJů
+  src/components/playlistDrawer/  vysouvací panel: playlisty, vyhledávání, „zahrát jednou“
+server/  Node + Express + Socket.IO + SQLite (better-sqlite3)
+  src/rooms.ts      RoomManager – místnosti, rotace DJů, časovače, hlasování (bez síťového kódu)
+  src/playlists.ts  PlaylistStore – playlisty v SQLite, výběr další skladby pro rotaci
+  src/db.ts         otevření databáze a verzované migrace schématu (PRAGMA user_version)
   src/socket.ts     Socket.IO události, validace vstupů, rate limiting
   src/youtube.ts    YouTube Data API (vyhledávání, ověření videa, cache kvůli kvótě)
   src/auth.ts       ověření Google ID tokenu, host, podepsané session tokeny
@@ -74,7 +84,7 @@ server/  Node + Express + Socket.IO
 
 ### Jak funguje synchronizace
 
-1. Server je jediný zdroj pravdy. Když začne skladba, uloží si `startedAt` (čas serveru) a nastaví časovač na její konec.
+1. Server je jediný zdroj pravdy. Když začne skladba, uloží si `startedAt` (čas serveru) a nastaví časovač na její konec. Pak předá slovo dalšímu DJovi ve frontě.
 2. Klient si po připojení změří posun svých hodin vůči serveru (několik `time:sync` pingů, použije se vzorek s nejmenším RTT).
 3. Pozice přehrávání je `serverNow − startedAt`. Nový posluchač začne přesně tam, kde ostatní.
 4. Každé 2 s klient porovná pozici přehrávače s očekávanou. Při odchylce nad 1,5 s se přetočí, a když video stojí (pauza, buffering, reklama), znovu ho spustí.
@@ -89,21 +99,26 @@ server/  Node + Express + Socket.IO
 | `room:create { name, isPrivate }` | vytvoří místnost → `{ roomId }` |
 | `room:join { roomId, code? }` | vstup → `{ state, chat, code }`, chyby `CODE_REQUIRED`, `BAD_CODE`, `NOT_FOUND` |
 | `room:leave { roomId }` | odchod |
-| `search { query }` | vyhledání / rozpoznání odkazu → `{ results }` |
-| `queue:add { roomId, videoId }`, `queue:remove { roomId, itemId }` | fronta |
+| `waitlist:join { roomId }` / `waitlist:leave { roomId }` | zařazení do rotace DJů / odchod (DJ na řadě dohraje skladbu) |
+| `waitlist:song { roomId, videoId }` | skladba na příští tah mimo playlist (bez rotace = jen na tuto skladbu); `videoId: null` výběr zruší |
 | `playback:vote { roomId, vote }`, `playback:skip { roomId }`, `playback:error { roomId, itemId }` | přehrávání |
+| `search { query }` | vyhledání / rozpoznání odkazu → `{ results }` (jen Google) |
+| `playlists:list`, `playlist:get { playlistId }` | seznam playlistů / obsah playlistu |
+| `playlist:create { name }`, `playlist:rename`, `playlist:delete`, `playlist:activate` | správa playlistů |
+| `playlist:add { playlistId, videoId }`, `playlist:remove`, `playlist:move { itemId, toIndex }`, `playlist:shuffle` | skladby v playlistu |
 | `chat:send { roomId, text }` | chat |
 | `time:sync` | vrátí čas serveru |
 
 | Server → klient | Popis |
 | --- | --- |
-| `lobby:rooms` | seznam místností (počet posluchačů, co hraje) |
-| `room:state` | kompletní stav místnosti (uživatelé, fronta, přehrávání, hlasy) |
+| `lobby:rooms` | seznam místností (počet posluchačů a DJů, co hraje) |
+| `room:state` | kompletní stav místnosti (uživatelé, fronta DJů, přehrávání, hlasy) |
 | `chat:message` | nová zpráva v chatu |
+| `playlists:changed` | změna playlistů uživatele (jiná záložka, nebo rotace přehrála skladbu) |
 
 ## Omezení a možná rozšíření
 
-- Stav místností je jen v paměti serveru – po restartu zmizí (kromě výchozích místností). Pro trvalé uložení by šlo použít Redis/SQLite.
+- Playlisty jsou v SQLite, ale živý stav místností (kdo je uvnitř, fronta DJů, chat) je jen v paměti serveru – po restartu zmizí (kromě výchozích místností).
 - Server běží jako jedna instance. Pro více instancí by bylo potřeba sdílené úložiště a Socket.IO Redis adapter.
-- Model fronty je sdílený. Plug.dj používal frontu DJů (waitlist), kde se střídají lidé s vlastními playlisty – to by bylo další rozšíření.
+- Možná rozšíření: historie přehrávání místnosti, import YouTube playlistu podle odkazu, moderátoři a nastavení místnosti.
 - Výchozí kvóta YouTube Data API je 10 000 jednotek denně a jedno vyhledávání stojí 100. Výsledky se proto cachují a vyhledávání je omezené na 5 dotazů za 15 s na uživatele.
