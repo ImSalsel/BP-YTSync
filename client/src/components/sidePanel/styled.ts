@@ -7,6 +7,7 @@ export const PanelContainer = styled.aside`
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  border: 1px solid ${colors.hairline};
   border-radius: 24px;
   background-color: ${colors.panel};
 

@@ -23,7 +23,13 @@ export const MessageList = styled.div`
 `;
 
 export const MessageRow = styled.div`
+  padding: 3px 6px;
+  border-radius: 8px;
   overflow-wrap: anywhere;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
 
   time {
     margin-right: 6px;
@@ -37,9 +43,12 @@ export const MessageRow = styled.div`
 `;
 
 export const SystemMessage = styled.div`
+  padding: 4px 10px;
+  border-left: 2px solid ${colors.accentBright};
+  border-radius: 0 8px 8px 0;
+  background-color: rgba(108, 99, 255, 0.07);
   color: ${colors.muted};
-  font-size: 0.82rem;
-  font-style: italic;
+  font-size: 0.8rem;
 `;
 
 export const EmptyChat = styled.p`
@@ -57,6 +66,7 @@ export const ChatForm = styled.form`
 `;
 
 export const ChatInput = styled(TextInput)`
-  padding: 8px 12px;
+  padding: 9px 14px;
+  border-radius: 999px;
   font-size: 0.9rem;
 `;

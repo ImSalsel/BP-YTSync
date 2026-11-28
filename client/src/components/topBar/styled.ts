@@ -9,7 +9,7 @@ export const TopBarContainer = styled.header`
   gap: 12px;
   min-height: 64px;
   padding: 6px 4px;
-  border-bottom: 1px solid ${colors.border};
+  border-bottom: 1px solid ${colors.hairline};
 `;
 
 export const HomeButton = styled.button`
@@ -32,8 +32,8 @@ export const RoomName = styled.h1`
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 1.1rem;
-  font-weight: normal;
+  font-size: 1.15rem;
+  font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 `;
@@ -42,8 +42,16 @@ export const UserCount = styled.div`
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 1rem;
-  font-weight: bold;
+  padding: 3px 10px 3px 12px;
+  border-radius: 999px;
+  background-color: ${colors.raised};
+  color: ${colors.muted};
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+
+  svg {
+    font-size: 1.05rem;
+  }
 `;
 
 export const ConnectionWarning = styled.span`

@@ -1,31 +1,65 @@
-import styled from 'styled-components';
-import { colors, fonts } from '../../styles/theme';
+import styled, { css } from 'styled-components';
+import { colors, fonts, gradients, shadows } from '../../styles/theme';
 
 /** Shared building blocks used across pages. */
 
-export const Button = styled.button<{ $variant?: 'primary' | 'danger' | 'ghost' }>`
+type ButtonVariant = 'primary' | 'danger' | 'ghost';
+
+const buttonVariants: Record<ButtonVariant, ReturnType<typeof css>> = {
+  primary: css`
+    border: none;
+    background: ${gradients.primary};
+
+    &:hover:not(:disabled) {
+      background: ${gradients.primaryHover};
+      box-shadow: ${shadows.glow};
+    }
+  `,
+  danger: css`
+    border: none;
+    background: ${colors.danger};
+
+    &:hover:not(:disabled) {
+      background: #d13a3f;
+    }
+  `,
+  ghost: css`
+    border: 1px solid ${colors.border};
+    background: ${colors.raised};
+
+    &:hover:not(:disabled) {
+      border-color: #4a4958;
+      background: ${colors.raisedHover};
+    }
+  `,
+};
+
+export const Button = styled.button<{ $variant?: ButtonVariant }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   padding: 10px 18px;
-  border: ${({ $variant }) => ($variant === 'ghost' ? `1px solid ${colors.border}` : 'none')};
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
   color: ${colors.text};
-  font-family: ${fonts.display};
-  font-size: 0.9rem;
-  background-color: ${({ $variant }) =>
-    $variant === 'danger' ? colors.danger : $variant === 'ghost' ? colors.raised : colors.success};
-  transition: background-color 0.2s ease, opacity 0.2s ease;
+  font-family: ${fonts.body};
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.1s ease;
 
-  &:hover:not(:disabled) {
-    background-color: ${({ $variant }) =>
-      $variant === 'danger' ? '#b8242c' : $variant === 'ghost' ? colors.raisedHover : colors.successHover};
+  ${({ $variant = 'primary' }) => buttonVariants[$variant]}
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: default;
   }
 `;
@@ -39,9 +73,10 @@ export const IconButton = styled.button<{ $active?: boolean; $activeColor?: stri
   height: 36px;
   padding: 0 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
-  background: ${({ $active }) => ($active ? colors.raisedHover : 'transparent')};
+  background: ${({ $active, $activeColor }) =>
+    $active ? `color-mix(in srgb, ${$activeColor ?? colors.text} 18%, transparent)` : 'transparent'};
   color: ${({ $active, $activeColor }) => ($active && $activeColor ? $activeColor : colors.text)};
   font-family: ${fonts.body};
   font-size: 0.95rem;
@@ -65,15 +100,19 @@ export const TextInput = styled.input`
   width: 100%;
   padding: 10px 14px;
   border: 1px solid ${colors.border};
-  border-radius: 8px;
+  border-radius: 10px;
   background-color: ${colors.panel};
   color: ${colors.text};
   font-family: ${fonts.body};
   font-size: 1rem;
   outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 
   &:focus {
     border-color: ${colors.accentBright};
+    box-shadow: 0 0 0 3px ${colors.accentSoft};
   }
 
   &::placeholder {
@@ -107,9 +146,10 @@ export const CenteredScreen = styled.div`
 export const Card = styled.div`
   width: min(420px, 100%);
   padding: 28px;
-  border-radius: 16px;
+  border: 1px solid ${colors.hairline};
+  border-radius: 20px;
   background-color: ${colors.background};
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: ${shadows.panel};
   text-align: center;
 
   h1,

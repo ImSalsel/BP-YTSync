@@ -16,3 +16,7 @@ export const colorFor = (seed: string): string => {
   for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) | 0;
   return `hsl(${Math.abs(hash) % 360}, 65%, 65%)`;
 };
+
+/** Only plain https URLs may end up inside CSS `url("…")` (thumbnails from YouTube). */
+export const safeImageUrl = (url: string | null | undefined): string | null =>
+  url && /^https:\/\/[^"'()\\\s]+$/.test(url) ? url : null;

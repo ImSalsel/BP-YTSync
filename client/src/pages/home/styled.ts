@@ -1,5 +1,6 @@
 import styled from 'styled-components';
-import { breakpoints, colors, fonts } from '../../styles/theme';
+import { breakpoints, colors, fonts, gradients } from '../../styles/theme';
+import { TILE_HEIGHT, TILE_WIDTH } from '../../components/roomTile/styled';
 
 export const HomeContainer = styled.div`
   position: relative;
@@ -24,7 +25,9 @@ export const RoomTitle = styled.div`
   z-index: 1;
   margin: 12px 0 4px;
   color: ${colors.text};
+  font-family: ${fonts.display};
   font-size: 42px;
+  letter-spacing: 1px;
 `;
 
 export const Tagline = styled.p`
@@ -47,14 +50,16 @@ export const RoomsContainer = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  gap: 20px;
-  width: 80%;
-  min-height: 180px;
+  gap: 18px;
+  width: min(80%, 1220px);
+  min-height: 184px;
   max-height: 45vh;
   padding: 20px;
   overflow-y: auto;
+  border: 1px solid ${colors.hairline};
   border-radius: 24px;
-  background-color: ${colors.background};
+  background-color: rgba(27, 26, 33, 0.85);
+  backdrop-filter: blur(6px);
 
   @media (max-width: ${breakpoints.narrow}) {
     width: 92%;
@@ -64,19 +69,42 @@ export const RoomsContainer = styled.div`
 
 export const AddRoomTile = styled.button`
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 200px;
-  height: 120px;
-  padding: 20px;
-  border: none;
-  border-radius: 10px;
-  background-color: ${colors.success};
-  color: ${colors.text};
-  font-size: 18px;
+  gap: 10px;
+  width: ${TILE_WIDTH};
+  height: ${TILE_HEIGHT};
+  border: 2px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: transparent;
+  color: ${colors.muted};
+  font-size: 0.95rem;
+  font-weight: 600;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  span {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: ${gradients.primary};
+    color: ${colors.text};
+    transition: transform 0.15s ease;
+  }
 
   &:hover {
-    background-color: ${colors.successHover};
+    border-color: ${colors.accentBright};
+    background-color: ${colors.accentSoft};
+    color: ${colors.text};
+
+    span {
+      transform: scale(1.08);
+    }
   }
 `;

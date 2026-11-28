@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import { colors, fonts } from '../../styles/theme';
+import { colors, fonts, gradients } from '../../styles/theme';
 
 export const PlayerFrame = styled.div`
   position: relative;
@@ -42,7 +42,7 @@ export const PlayerMessage = styled.div`
   max-width: 80%;
   padding: 16px 20px;
   border-radius: 12px;
-  background-color: rgba(18, 18, 19, 0.92);
+  background-color: rgba(18, 17, 23, 0.92);
   color: ${colors.text};
   font-family: ${fonts.body};
   text-align: center;
@@ -61,12 +61,14 @@ export const SoundButton = styled.button`
   padding: 10px 18px;
   border: none;
   border-radius: 999px;
-  background-color: ${colors.accentBright};
+  background: ${gradients.primary};
   color: ${colors.text};
+  font-family: ${fonts.body};
+  font-weight: 600;
   cursor: pointer;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 
   &:hover {
-    background-color: ${colors.accent};
+    background: ${gradients.primaryHover};
   }
 `;

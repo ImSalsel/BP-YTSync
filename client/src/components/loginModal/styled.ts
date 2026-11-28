@@ -9,13 +9,15 @@ export const ModalOverlay = styled.div`
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background-color: rgba(0, 0, 0, 0.7);
+  background-color: rgba(8, 8, 12, 0.75);
+  backdrop-filter: blur(4px);
 `;
 
 export const ModalContent = styled.div`
   padding: 28px;
-  border-radius: 16px;
+  border: 1px solid ${colors.hairline};
+  border-radius: 20px;
   background-color: ${colors.background};
   color: ${colors.text};
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
 `;

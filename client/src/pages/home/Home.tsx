@@ -1,4 +1,5 @@
 import React from 'react';
+import AddIcon from '@mui/icons-material/Add';
 import homeIcon from '../../assets/homeIcon.svg';
 import CreateRoomModal from '../../components/createRoomModal/CreateRoomModal';
 import DecryptedText from '../../components/decryptedText/DecryptedText';
@@ -9,6 +10,7 @@ import PixelTransition from '../../components/pixelTransition/PixelTransition';
 import RoomTile from '../../components/roomTile/RoomTile';
 import UserBadge from '../../components/userBadge/UserBadge';
 import { AddRoomTile, HomeContainer, HomeHeader, RoomTitle, RoomsContainer, StatusMessage, Tagline } from './styled';
+import { colors } from '../../styles/theme';
 import useHome from './useHome';
 
 const Home: React.FC = () => {
@@ -44,14 +46,14 @@ const Home: React.FC = () => {
               height: '100%',
               display: 'grid',
               placeItems: 'center',
-              backgroundColor: 'rgb(18, 18, 19)',
+              backgroundColor: colors.panel,
             }}
           >
             <p style={{ fontWeight: 900, fontSize: '3rem', color: '#ffffff' }}>uWu</p>
           </div>
         }
         gridSize={12}
-        pixelColor="rgb(18, 18, 19)"
+        pixelColor={colors.panel}
         animationStepDuration={0.4}
       />
       <RoomTitle>
@@ -64,7 +66,10 @@ const Home: React.FC = () => {
           <RoomTile key={room.id} room={room} onClick={() => handleRoomClick(room)} />
         ))}
         <AddRoomTile type="button" onClick={openCreate} data-testid="add-room-tile">
-          + Add Room
+          <span>
+            <AddIcon />
+          </span>
+          Create a room
         </AddRoomTile>
       </RoomsContainer>
       <CreateRoomModal isOpen={isCreateOpen} onClose={closeCreate} onCreateRoom={handleCreateRoom} />

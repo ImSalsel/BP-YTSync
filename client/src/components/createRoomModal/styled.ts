@@ -10,17 +10,19 @@ export const Modal = styled.div`
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background-color: rgba(0, 0, 0, 0.8);
+  background-color: rgba(8, 8, 12, 0.75);
+  backdrop-filter: blur(4px);
 `;
 
 export const ModalContent = styled.div`
   width: min(360px, 100%);
-  padding: 24px;
-  border-radius: 12px;
+  padding: 26px;
+  border: 1px solid ${colors.hairline};
+  border-radius: 20px;
   background-color: ${colors.background};
   color: ${colors.text};
   text-align: center;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
 
   h2 {
     margin: 0 0 16px;
@@ -71,4 +73,4 @@ export const ButtonContainer = styled.div`
 
 export const CreateRoomButton = styled(Button)``;
 
-export const CloseButton = styled(Button).attrs({ $variant: 'danger' as const })``;
+export const CloseButton = styled(Button).attrs({ $variant: 'ghost' as const })``;
