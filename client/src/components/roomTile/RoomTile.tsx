@@ -25,7 +25,7 @@ const RoomTile: React.FC<RoomTileProps> = ({ room, onClick }) => (
     </TileHeader>
     <RoomName>{room.name}</RoomName>
     {room.nowPlaying && (
-      <NowPlayingLine title={room.nowPlaying.title}>
+      <NowPlayingLine title={`${room.nowPlaying.title} – DJ ${room.nowPlaying.djName}`}>
         <MusicNoteIcon fontSize="inherit" /> {room.nowPlaying.title}
       </NowPlayingLine>
     )}

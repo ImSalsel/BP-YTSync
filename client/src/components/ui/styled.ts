@@ -9,7 +9,7 @@ export const Button = styled.button<{ $variant?: 'primary' | 'danger' | 'ghost' 
   justify-content: center;
   gap: 6px;
   padding: 10px 18px;
-  border: none;
+  border: ${({ $variant }) => ($variant === 'ghost' ? `1px solid ${colors.border}` : 'none')};
   border-radius: 8px;
   cursor: pointer;
   color: ${colors.text};

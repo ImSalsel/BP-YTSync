@@ -5,7 +5,7 @@ export const NoticeContainer = styled.div<{ $kind: 'error' | 'info' }>`
   position: fixed;
   z-index: 1000;
   left: 50%;
-  bottom: 24px;
+  top: 12px;
   transform: translateX(-50%);
   display: flex;
   align-items: center;

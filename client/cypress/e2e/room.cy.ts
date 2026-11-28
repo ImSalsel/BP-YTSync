@@ -1,5 +1,6 @@
-// Requires the server and the client to be running. The search test also needs
-// YOUTUBE_API_KEY on the server; run it with `npx cypress run --expose withYouTube=true`.
+// Requires the server and the client to be running.
+// Playlists and the DJ rotation need a Google session, so they are covered by the
+// server tests (server/src/server.test.ts) rather than here.
 
 describe('Room', () => {
   beforeEach(() => {
@@ -8,9 +9,9 @@ describe('Room', () => {
 
   it('renders the room layout', () => {
     cy.get('[data-testid="room-container"]').should('be.visible');
-    cy.get('[data-testid="search-bar"]').should('be.visible');
     cy.get('[data-testid="video-player"]').should('be.visible');
-    cy.get('[data-testid="queue-container"]').should('be.visible');
+    cy.get('[data-testid="playlist-toggle"]').should('be.visible');
+    cy.get('[data-testid="side-panel"]').should('be.visible');
     cy.get('[data-testid="now-playing"]').should('be.visible');
   });
 
@@ -26,17 +27,9 @@ describe('Room', () => {
     cy.get('[data-testid="user-list"]').should('contain', 'Listener (you)');
   });
 
-  it('searches YouTube, plays the chosen video and lets the DJ skip it', function () {
-    if (!Cypress.expose('withYouTube')) this.skip();
-
-    cy.get('[data-testid="search-bar"]').type('lofi hip hop{enter}');
-    cy.get('[data-testid="add-result"]', { timeout: 10_000 }).first().click();
-
-    cy.get('[data-testid="video-player"] iframe')
-      .should('have.attr', 'src')
-      .and('include', 'youtube');
-    cy.get('[data-testid="now-playing"]').should('contain', 'DJ Listener');
-
-    cy.get('[data-testid="skip"]').click();
+  it('lets guests listen but explains that DJing needs Google sign-in', () => {
+    cy.get('[data-testid="playlist-toggle"]').should('be.disabled').and('contain', 'Google');
+    cy.get('[data-testid="playlist-drawer"]').should('not.exist');
+    cy.get('[data-testid="waitlist"]').should('contain', 'Google');
   });
 });

@@ -2,7 +2,7 @@ import styled from 'styled-components';
 import { breakpoints, colors, fonts } from '../../styles/theme';
 
 export const NowPlayingContainer = styled.div`
-  grid-area: now;
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 16px;

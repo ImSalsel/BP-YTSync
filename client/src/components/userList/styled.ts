@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import { fonts } from '../../styles/theme';
+import { colors, fonts } from '../../styles/theme';
 
 export const UsersContainer = styled.div`
   display: flex;
@@ -31,4 +31,14 @@ export const Badges = styled.span`
   svg {
     font-size: 1.1rem;
   }
+`;
+
+export const WaitlistBadge = styled.span`
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: ${colors.raised};
+  color: ${colors.muted};
+  font-family: ${fonts.body};
+  font-size: 0.75rem;
+  line-height: 1.6;
 `;

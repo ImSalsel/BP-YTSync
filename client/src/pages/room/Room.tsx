@@ -3,14 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import JoinCodeForm from '../../components/joinCodeForm/JoinCodeForm';
 import Notice from '../../components/notice/Notice';
 import NowPlaying from '../../components/nowPlaying/NowPlaying';
-import SearchBox from '../../components/searchBox/SearchBox';
+import PlaylistDrawer from '../../components/playlistDrawer/PlaylistDrawer';
+import PlaylistToggle from '../../components/playlistDrawer/PlaylistToggle';
 import SidePanel from '../../components/sidePanel/SidePanel';
 import SyncedPlayer from '../../components/syncedPlayer/SyncedPlayer';
 import TopBar from '../../components/topBar/TopBar';
 import { Button, Card, CenteredScreen, Muted } from '../../components/ui/styled';
+import { PlaylistProvider } from '../../context/PlaylistContext';
 import { useRoomContext } from '../../context/RoomContext';
 import { usePersistentState } from '../../hooks/usePersistentState';
-import { PlayerArea, RoomContainer } from './styled';
+import { BottomBar, MainColumn, RoomContainer, Stage } from './styled';
 import { RoomProvider } from './useRoom';
 
 const RoomContent: React.FC = () => {
@@ -63,17 +65,22 @@ const RoomContent: React.FC = () => {
   return (
     <RoomContainer data-testid="room-container">
       <TopBar />
-      <SearchBox />
-      <PlayerArea>
-        <SyncedPlayer
-          playback={state.playback}
-          volume={volume}
-          muted={muted}
-          getServerNow={getServerNow}
-          onPlaybackError={reportPlaybackError}
-        />
-      </PlayerArea>
-      <NowPlaying volume={volume} muted={muted} onVolumeChange={setVolume} onMutedChange={setMuted} />
+      <MainColumn>
+        <Stage>
+          <SyncedPlayer
+            playback={state.playback}
+            volume={volume}
+            muted={muted}
+            getServerNow={getServerNow}
+            onPlaybackError={reportPlaybackError}
+          />
+          <PlaylistDrawer />
+        </Stage>
+        <BottomBar>
+          <PlaylistToggle />
+          <NowPlaying volume={volume} muted={muted} onVolumeChange={setVolume} onMutedChange={setMuted} />
+        </BottomBar>
+      </MainColumn>
       <SidePanel />
       <Notice notice={notice} onDismiss={dismissNotice} />
     </RoomContainer>
@@ -82,7 +89,9 @@ const RoomContent: React.FC = () => {
 
 const Room: React.FC = () => (
   <RoomProvider>
-    <RoomContent />
+    <PlaylistProvider>
+      <RoomContent />
+    </PlaylistProvider>
   </RoomProvider>
 );
 

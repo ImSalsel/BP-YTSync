@@ -10,8 +10,6 @@ export const formatDuration = (ms: number): string => {
 export const formatClock = (timestamp: number): string =>
   new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-export const isYouTubeLink = (value: string): boolean => /(youtube(-nocookie)?\.com|youtu\.be)\//i.test(value);
-
 /** Stable colour for a user name (chat, avatars). */
 export const colorFor = (seed: string): string => {
   let hash = 0;

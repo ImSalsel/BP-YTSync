@@ -9,7 +9,7 @@ const NoVideo: React.FC = () => {
     <NoVideoContainer>
       <DecryptedText
         speed={100}
-        text=" No video in the queue"
+        text=" Nobody is DJing right now"
         animateOn="view"
         revealDirection="center"
       />

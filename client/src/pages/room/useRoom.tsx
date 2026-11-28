@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { emitWithAck } from '../../api/socket';
-import type { ChatMessage, JoinResult, QueueItem, RoomState, VideoInfo, Vote } from '../../api/types';
+import type { ChatMessage, JoinResult, RoomState, Vote } from '../../api/types';
 import { useAuth } from '../../context/AuthContext';
 import RoomContext, { type Notice, type RoomContextValue, type RoomStatus } from '../../context/RoomContext';
 import { useSocket } from '../../context/SocketContext';
@@ -95,12 +95,12 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [socket, roomId, showNotice]
   );
 
-  const search = useCallback(
-    (query: string) => emitWithAck<{ results: VideoInfo[] }>(socket, 'search', { query }),
-    [socket]
+  const joinWaitlist = useCallback(async () => (await run('waitlist:join')).ok, [run]);
+  const leaveWaitlist = useCallback(async () => void (await run('waitlist:leave')), [run]);
+  const pickSong = useCallback(
+    async (videoId: string | null) => (await run('waitlist:song', { videoId })).ok,
+    [run]
   );
-  const addVideo = useCallback(async (videoId: string) => (await run('queue:add', { videoId })).ok, [run]);
-  const removeItem = useCallback(async (itemId: string) => void (await run('queue:remove', { itemId })), [run]);
   const skip = useCallback(async () => void (await run('playback:skip')), [run]);
   const vote = useCallback(async (value: Vote) => void (await run('playback:vote', { vote: value })), [run]);
   const sendChat = useCallback(async (text: string) => (await run('chat:send', { text })).ok, [run]);
@@ -121,6 +121,16 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
           : null
       : null;
 
+    const isDjNow = userId !== null && playback?.djId === userId;
+    const waitlist = state?.waitlist ?? [];
+    const waitlistIndex = waitlist.findIndex((candidate) => candidate.userId === userId);
+    const entry = waitlistIndex >= 0 ? waitlist[waitlistIndex] : null;
+    const myTurn = entry
+      ? { song: entry.song, stays: entry.stays }
+      : isDjNow && playback && (playback.djStays || playback.djNextSong)
+        ? { song: playback.djNextSong, stays: playback.djStays }
+        : null;
+
     return {
       roomId,
       status,
@@ -131,24 +141,28 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
       connected,
       user,
       notice,
+      showNotice,
       dismissNotice,
       getServerNow,
       isOwner,
       myVote,
-      canSkip: playback !== null && (isOwner || playback.item.addedBy.id === userId),
-      canRemove: (item: QueueItem) => isOwner || item.addedBy.id === userId,
+      canSkip: playback !== null && (isOwner || isDjNow),
+      canDj: user?.provider === 'google',
+      isDjNow,
+      waitlistPosition: waitlistIndex + 1,
+      myTurn,
       join,
-      search,
-      addVideo,
-      removeItem,
+      joinWaitlist,
+      leaveWaitlist,
+      pickSong,
       skip,
       vote,
       sendChat,
       reportPlaybackError,
     };
   }, [
-    roomId, status, joinError, state, chat, roomCode, connected, user, notice, dismissNotice, getServerNow,
-    join, search, addVideo, removeItem, skip, vote, sendChat, reportPlaybackError,
+    roomId, status, joinError, state, chat, roomCode, connected, user, notice, showNotice, dismissNotice,
+    getServerNow, join, joinWaitlist, leaveWaitlist, pickSong, skip, vote, sendChat, reportPlaybackError,
   ]);
 
   return <RoomContext.Provider value={value}>{children}</RoomContext.Provider>;

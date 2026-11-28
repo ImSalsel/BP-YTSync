@@ -1,18 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import ChatIcon from '@mui/icons-material/ChatBubbleOutline';
+import HeadphonesIcon from '@mui/icons-material/Headphones';
 import PeopleIcon from '@mui/icons-material/PeopleOutline';
-import QueueMusicIcon from '@mui/icons-material/QueueMusic';
 import { useRoomContext } from '../../context/RoomContext';
 import Chat from '../chat/Chat';
-import Queue from '../queue/Queue';
 import UserList from '../userList/UserList';
+import Waitlist from '../waitlist/Waitlist';
 import { PanelBody, PanelContainer, ScrollArea, Tab, TabBar, UnreadBadge } from './styled';
 
-type TabId = 'queue' | 'chat' | 'users';
+type TabId = 'djs' | 'chat' | 'users';
 
 const SidePanel: React.FC = () => {
   const { state, chat, getServerNow } = useRoomContext();
-  const [tab, setTab] = useState<TabId>('queue');
+  const [tab, setTab] = useState<TabId>('djs');
   // Messages from before entering the room count as read.
   const [lastSeenAt, setLastSeenAt] = useState(getServerNow);
 
@@ -22,20 +22,21 @@ const SidePanel: React.FC = () => {
   }, [tab, latestMessageAt]);
 
   const unread = tab === 'chat' ? 0 : chat.filter((message) => message.user && message.sentAt > lastSeenAt).length;
+  const djCount = (state?.waitlist.length ?? 0) + (state?.playback ? 1 : 0);
 
   const tabs: { id: TabId; label: string; icon: React.ReactNode; extra?: React.ReactNode }[] = [
-    { id: 'queue', label: `Queue (${state?.queue.length ?? 0})`, icon: <QueueMusicIcon fontSize="small" /> },
+    { id: 'djs', label: `DJs (${djCount})`, icon: <HeadphonesIcon fontSize="small" /> },
     {
       id: 'chat',
       label: 'Chat',
       icon: <ChatIcon fontSize="small" />,
       extra: unread > 0 ? <UnreadBadge>{unread > 99 ? '99+' : unread}</UnreadBadge> : null,
     },
-    { id: 'users', label: `People (${state?.users.length ?? 0})`, icon: <PeopleIcon fontSize="small" /> },
+    { id: 'users', label: `${state?.users.length ?? 0}`, icon: <PeopleIcon fontSize="small" /> },
   ];
 
   return (
-    <PanelContainer data-testid="queue-container">
+    <PanelContainer data-testid="side-panel">
       <TabBar role="tablist">
         {tabs.map(({ id, label, icon, extra }) => (
           <Tab
@@ -43,6 +44,8 @@ const SidePanel: React.FC = () => {
             type="button"
             role="tab"
             aria-selected={tab === id}
+            aria-label={id === 'users' ? `People (${label})` : undefined}
+            title={id === 'users' ? 'People in the room' : undefined}
             $active={tab === id}
             onClick={() => setTab(id)}
             data-testid={`tab-${id}`}
@@ -54,9 +57,9 @@ const SidePanel: React.FC = () => {
         ))}
       </TabBar>
       <PanelBody role="tabpanel">
-        {tab === 'queue' && (
+        {tab === 'djs' && (
           <ScrollArea>
-            <Queue />
+            <Waitlist />
           </ScrollArea>
         )}
         {tab === 'chat' && <Chat />}

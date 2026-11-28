@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import SkipNextIcon from '@mui/icons-material/SkipNext';
 import ThumbDownIcon from '@mui/icons-material/ThumbDown';
 import ThumbUpIcon from '@mui/icons-material/ThumbUp';
+import { usePlaylists } from '../../context/PlaylistContext';
 import { useRoomContext } from '../../context/RoomContext';
 import { colors } from '../../styles/theme';
 import TimeBar from '../timeBar/TimeBar';
@@ -11,8 +13,19 @@ import { Actions, Info, Meta, NowPlayingContainer, Thumb, Title } from './styled
 import type { NowPlayingProps } from './types';
 
 const NowPlaying: React.FC<NowPlayingProps> = ({ volume, muted, onVolumeChange, onMutedChange }) => {
-  const { state, myVote, canSkip, vote, skip, getServerNow } = useRoomContext();
+  const { state, myVote, canSkip, vote, skip, getServerNow, showNotice } = useRoomContext();
+  const { enabled: canGrab, addVideo } = usePlaylists();
+  const [grabbing, setGrabbing] = useState(false);
   const playback = state?.playback ?? null;
+
+  /** Saves the playing song to the open playlist (plug.dj's "grab"). */
+  const grab = async () => {
+    if (!playback) return;
+    setGrabbing(true);
+    const playlist = await addVideo(playback.item.videoId);
+    setGrabbing(false);
+    if (playlist) showNotice(`Saved "${playback.item.title}" to ${playlist.name}.`, 'info');
+  };
 
   return (
     <NowPlayingContainer data-testid="now-playing">
@@ -53,6 +66,17 @@ const NowPlaying: React.FC<NowPlayingProps> = ({ volume, muted, onVolumeChange, 
             >
               <ThumbDownIcon fontSize="small" /> {playback.mehs.length}
             </IconButton>
+            {canGrab && (
+              <IconButton
+                type="button"
+                onClick={() => void grab()}
+                disabled={grabbing}
+                title="Grab – save this song to your playlist"
+                data-testid="grab"
+              >
+                <FavoriteBorderIcon fontSize="small" />
+              </IconButton>
+            )}
             {canSkip && (
               <IconButton type="button" onClick={() => void skip()} title="Skip this song" data-testid="skip">
                 <SkipNextIcon />
@@ -63,7 +87,7 @@ const NowPlaying: React.FC<NowPlayingProps> = ({ volume, muted, onVolumeChange, 
       ) : (
         <Info>
           <Title>No song playing</Title>
-          <Meta>Search for a song above to start the party.</Meta>
+          <Meta>Join the DJ rotation to start the music.</Meta>
         </Info>
       )}
       <VolumeControl volume={volume} muted={muted} onVolumeChange={onVolumeChange} onMutedChange={onMutedChange} />
