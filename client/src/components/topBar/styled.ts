@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import { breakpoints, colors, fonts } from '../../styles/theme';
+import { breakpoints, colors, fonts, shadows } from '../../styles/theme';
 
 export const TopBarContainer = styled.header`
   grid-area: top;
@@ -16,12 +16,21 @@ export const HomeButton = styled.button`
   display: flex;
   padding: 0;
   border: none;
+  border-radius: 10px;
   background: none;
   cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 
-  img {
-    width: 44px;
-    height: 44px;
+  &:hover {
+    box-shadow: ${shadows.glow};
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${colors.accentBright};
+    outline-offset: 2px;
   }
 `;
 
